@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>영상 쉐도잉 스튜디오</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#1d2330; --sub:#5e6675; --line:#e2e5ea;
+  --accent:#2f6fed; --accent-soft:#e8efff;
+  --good:#1f9d55; --good-bg:#e3f6ea; --warn:#b7791f; --warn-bg:#fdf3dc; --bad:#d64545; --bad-bg:#fde8e8;
+  --listen:#2f6fed; --speak:#d64545; --review:#7b4fd6;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:40px}
+button:hover{border-color:#b9c1cf}
+button.on,button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 auto 0 0}
+header h1 small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+#banners{padding:0 20px}
+.banner{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--warn-bg);color:#6b4a10;font-size:14px}
+.banner.bad{background:var(--bad-bg);color:#8a2020}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.player iframe,.player video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player .empty{position:absolute;inset:0;display:grid;place-items:center;color:#aab;text-align:center;padding:20px}
+.note{font-size:12px;color:var(--sub);margin:6px 2px 0}
+.stagehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.badge{font-weight:700;padding:6px 12px;border-radius:999px;background:#eef0f3;color:var(--sub);font-size:14px}
+.badge.listening{background:var(--accent-soft);color:var(--listen)}
+.badge.speaking{background:var(--bad-bg);color:var(--speak)}
+.badge.reviewing{background:#efe8fc;color:var(--review)}
+.badge.done{background:var(--good-bg);color:var(--good)}
+.count{color:var(--sub);font-size:14px}
+.prog{height:8px;background:#eef0f3;border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--listen);transition:width .05s linear}
+.prog.speaking i{background:var(--speak)} .prog.reviewing i{background:var(--review)}
+.progtxt{font-size:12px;color:var(--sub);text-align:right;min-height:18px}
+.en{font-size:clamp(20px,2.4vw,28px);font-weight:650;line-height:1.4;margin:6px 0 4px;word-break:keep-all}
+.ko{font-size:17px;color:var(--sub);margin:0 0 6px}
+.lock{color:#98a0ad;font-weight:500;font-size:16px}
+.w{border-radius:5px;padding:0 2px}
+.w.g{color:var(--good);background:var(--good-bg)}
+.w.y{color:var(--warn);background:var(--warn-bg);cursor:help;border-bottom:2px dotted var(--warn)}
+.w.r{color:var(--bad);background:var(--bad-bg);text-decoration:line-through}
+.scoreline{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:8px}
+.score{font-size:28px;font-weight:800}
+.heard{font-size:14px;color:var(--sub)}
+.focus{margin-top:6px;font-size:14px}
+.focus b{color:var(--bad)}
+.vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:12px}
+.vocab div{background:#f7f8fa;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row .lbl{font-size:13px;color:var(--sub);min-width:62px}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.meter{flex:1;min-width:120px;height:10px;background:#eef0f3;border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ccf7a,#f2c94c,#eb5757)}
+.live{font-size:14px;color:var(--speak);min-height:20px;margin-top:6px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+label.f input,label.f textarea,label.f select,.modal input[type=text],.modal textarea{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;color:var(--ink)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:6px;white-space:pre-line}
+aside{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 92px);display:flex;flex-direction:column}
+aside h2{font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between}
+#list{overflow:auto;flex:1;margin:0 -6px;padding:0 6px}
+.item{display:block;width:100%;text-align:left;padding:10px;border-radius:10px;border:1px solid transparent;background:none;margin-bottom:4px;min-height:auto}
+.item:hover{background:#f6f7f9;border-color:var(--line)}
+.item.active{background:var(--accent-soft);border-color:#c4d5fb}
+.item .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.item .t{font-size:14px;margin-top:2px}
+.item .k{font-size:13px;color:var(--sub)}
+.pill{font-weight:700;border-radius:6px;padding:0 6px}
+.pill.g{background:var(--good-bg);color:var(--good)} .pill.y{background:var(--warn-bg);color:var(--warn)} .pill.r{background:var(--bad-bg);color:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(20,24,33,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:20;overflow:auto}
+.modal.open{display:flex}
+.modal .box{background:#fff;border-radius:16px;padding:20px;max-width:640px;width:100%}
+.modal h3{margin:0 0 12px}
+.modal fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:10px 12px}
+.modal legend{font-weight:600;padding:0 4px}
+.modal textarea{width:100%;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.modal input[type=text]{width:100%}
+.modal .box.wide{max-width:1000px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-size:24px}
+.tile span{font-size:12px;color:var(--sub)}
+.dsec{margin:18px 0 8px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:600;color:var(--sub);font-size:12px;border-bottom:1px solid var(--line);padding:6px}
+.tbl td{border-bottom:1px solid #f0f1f4;padding:6px;vertical-align:middle}
+.tbl tr.go{cursor:pointer} .tbl tr.go:hover td{background:#f6f7f9}
+.tbl .num{text-align:right;white-space:nowrap}
+.tblwrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.spark{display:block}
+.spark polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.spark line{stroke:var(--line);stroke-width:1;stroke-dasharray:2 2}
+.spark circle{fill:var(--accent);stroke:#fff;stroke-width:2}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;margin:1px 2px;background:#fff;min-height:auto;cursor:pointer}
+.fixed{color:var(--sub);text-decoration:line-through}
+#reviewBar{background:#efe8fc;color:var(--review);border-radius:10px;padding:8px 10px;margin-bottom:8px;display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+#reviewBar button{margin-left:auto;min-height:32px;padding:4px 10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+#toast.show{opacity:1}
+@media (max-width:900px){
+  main{grid-template-columns:1fr;padding:12px 16px 40px}
+  aside{position:static;max-height:none}
+  #list{max-height:60vh}
+  header{padding:10px 16px;position:static} #banners{padding:0 16px}
+  button{min-height:44px}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 영상 쉐도잉 스튜디오<small id="srcName">불러온 영상 없음</small></h1>
+  <button class="primary" id="btnLoad">＋ 새 영상 불러오기</button>
+  <button id="btnDash">📊 학습 대시보드</button>
+  <button id="btnExpJson">⬇ JSON 내보내기</button>
+  <button id="btnExpHtml">⬇ HTML 내보내기</button>
+</header>
+<div id="banners"></div>
+
+<main>
+<section>
+  <div class="card">
+    <div class="player" id="playerBox">
+      <div id="ytHost"></div>
+      <video id="vid" playsinline hidden></video>
+      <div class="empty" id="emptyPlayer" hidden>영상을 불러와 주세요</div>
+    </div>
+    <p class="note">ⓘ 유튜브 자체 자막은 꺼 두었습니다. 다만 영상 화면 안에 박혀 있는 자막은 앱에서 가릴 수 없습니다.</p>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="stagehead">
+      <span class="badge" id="badge">⏸ 대기</span>
+      <span class="count" id="count"></span>
+      <span class="count" id="idxInfo" style="margin-left:auto"></span>
+    </div>
+    <div class="prog" id="prog"><i></i></div>
+    <div class="progtxt" id="progTxt"></div>
+    <div class="en" id="stEn"></div>
+    <div class="ko" id="stKo"></div>
+    <div class="live" id="live"></div>
+    <div id="result"></div>
+
+    <div class="row">
+      <button id="bPrev" title="이전 문장">⏮ 이전</button>
+      <button id="bReplay" title="현재 문장 처음부터">↺ 처음부터</button>
+      <button id="bPlay" class="primary">▶ 재생</button>
+      <button id="bStop">■ 정지</button>
+      <button id="bNext" title="다음 문장">다음 ⏭</button>
+    </div>
+    <div class="row"><span class="lbl">반복</span>
+      <span class="seg" id="segRep">
+        <button data-v="1">1회</button><button data-v="3">3회</button><button data-v="5">5회</button><button data-v="inf">∞ 무한</button>
+      </span>
+    </div>
+    <div class="row"><span class="lbl">배속</span>
+      <span class="seg" id="segRate">
+        <button data-v="0.5">0.5x</button><button data-v="0.75">0.75x</button><button data-v="1">1.0x</button><button data-v="1.25">1.25x</button>
+      </span>
+    </div>
+    <div class="row"><span class="lbl">따라 말하기</span>
+      <button id="tShadow" aria-pressed="true">따라 말하기 켜짐</button>
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px">대기 시간
+        <select id="selWait">
+          <option value="x1">문장 길이 100%</option>
+          <option value="x1.3" selected>문장 길이 130%</option>
+          <option value="4">4초</option><option value="6">6초</option><option value="8">8초</option><option value="10">10초</option>
+        </select>
+      </label>
+    </div>
+    <div class="row"><span class="lbl">녹음</span>
+      <button id="tRec" aria-pressed="true">🎙️ 녹음·채점 켜짐</button>
+      <button id="tReview" aria-pressed="true">🔊 녹음 직후 자동 재생 켜짐</button>
+      <span class="meter" title="마이크 입력 크기"><i id="meter"></i></span>
+    </div>
+    <div class="row"><span class="lbl">비교 듣기</span>
+      <button id="bMine">🔊 내 녹음만 듣기</button>
+      <button id="bCompare">🎧→🔊 원본 직후 내 발음 이어 듣기</button>
+    </div>
+    <div class="row"><span class="lbl">자막</span>
+      <button id="tEn" aria-pressed="true">영어 자막 표시 중</button>
+      <button id="tKo" aria-pressed="true">한국어 번역 표시 중</button>
+    </div>
+
+    <div class="vocab" id="vocab"></div>
+
+    <details id="editBox">
+      <summary>✏️ 문장 편집 · 추가</summary>
+      <div class="grid2" style="margin-top:10px">
+        <label class="f">시작(초)<input type="number" id="eStart" step="0.01" min="0"></label>
+        <label class="f">종료(초)<input type="number" id="eEnd" step="0.01" min="0"></label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="bMarkS">⏱ 지금 위치를 시작으로</button>
+        <button id="bMarkE">⏱ 지금 위치를 종료로</button>
+      </div>
+      <label class="f" style="margin-top:8px">영어 문장<textarea id="eEn" rows="2"></textarea></label>
+      <label class="f" style="margin-top:8px">한국어 번역<textarea id="eKo" rows="2"></textarea></label>
+      <label class="f" style="margin-top:8px">어휘 메모 (한 줄에 하나, 예: drop out of — 중퇴하다)<textarea id="eVoc" rows="3"></textarea></label>
+      <div class="row">
+        <button id="bSave" class="primary">💾 현재 문장에 저장</button>
+        <button id="bAdd">＋ 새 문장으로 추가</button>
+        <button id="bDel">🗑 현재 문장 삭제</button>
+      </div>
+      <div class="err" id="eErr"></div>
+    </details>
+  </div>
+</section>
+
+<aside class="card">
+  <h2><span>문장 목록</span><span class="count" id="listInfo"></span></h2>
+  <div id="reviewBar" hidden><span id="reviewInfo">🔁 복습 모드</span><button id="bReviewEnd">복습 끝내기</button></div>
+  <div id="list"></div>
+</aside>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="box">
+    <h3 id="mTitle">새 영상 불러오기</h3>
+    <fieldset><legend>1. 영상</legend>
+      <label class="f">YouTube 주소 (watch?v= · youtu.be · shorts 모두 가능)
+        <input type="text" id="ldUrl" placeholder="https://www.youtube.com/watch?v=..."></label>
+      <p class="note" style="margin:8px 0 4px">또는 내 컴퓨터의 영상 파일 (.mp4 .webm .mov) — 유튜브가 퍼가기를 막은 영상일 때</p>
+      <input type="file" id="ldVid" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v">
+    </fieldset>
+    <fieldset><legend>2. 문장 (선택 — 비우면 저장해 둔 문장을 씁니다)</legend>
+      <label class="f">자막 파일 (.srt .vtt)<input type="file" id="ldSub" accept=".srt,.vtt,text/vtt"></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="ldMerge" checked> 자막 조각을 문장 단위로 합치기</label>
+      <label class="f" style="margin-top:8px">또는 JSON · 자막 텍스트 붙여넣기
+        <textarea id="ldTxt" placeholder='[{"start":19.5,"end":34,"en":"Stay hungry, stay foolish.","ko":"늘 갈망하고, 늘 우직하게.","vocab":["stay — 계속 ~한 상태로 있다"]}]'></textarea></label>
+    </fieldset>
+    <div class="err" id="ldErr"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button id="ldCancel">취소</button>
+      <button id="ldOk" class="primary">불러오기</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="dash" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="box wide">
+    <div class="row" style="margin:0 0 6px"><h3 id="dTitle" style="margin:0">📊 학습 대시보드</h3><button id="dClose" style="margin-left:auto">닫기</button></div>
+    <div id="dashBody"></div>
+  </div>
+</div>
+<audio id="rev" hidden></audio>
+<div id="toast" role="status"></div>
+
+<script id="preset" type="application/json">{"source":{"type":"youtube","videoId":"GiHMz47vUqE","title":"3 Lessons from Steve Jobs (Key Points from Stanford '05 Speech)"},"sentences":[
+{"start":1.79,"end":8.66,"en":"Thank you.","ko":"감사합니다.","vocab":[]},
+{"start":8.66,"end":11.86,"en":"Today I want to tell you three stories from my life.","ko":"오늘 저는 제 인생의 세 가지 이야기를 들려드리려 합니다.","vocab":["tell A B — A에게 B를 들려주다"]},
+{"start":11.86,"end":16.41,"en":"That's it. No big deal. Just three stories.","ko":"그게 다예요. 별거 아닙니다. 그냥 세 가지 이야기죠.","vocab":["That's it — 그게 전부다","No big deal — 별거 아니다"]},
+{"start":16.41,"end":21.36,"en":"The first story is about connecting the dots.","ko":"첫 번째 이야기는 점들을 잇는 것에 관한 것입니다.","vocab":["connect the dots — 흩어진 경험을 이어 의미를 찾다"]},
+{"start":21.36,"end":29.09,"en":"I dropped out of Reed College after the first six months, but then stayed around as a drop-in for another 18 months or so before I really quit.","ko":"저는 리드 대학을 첫 6개월 만에 중퇴했지만, 정말 그만두기 전까지 18개월쯤 더 청강생으로 학교에 머물렀습니다.","vocab":["drop out of — ~를 중퇴하다","drop-in — 청강생, 자유롭게 드나드는 사람","or so — ~쯤, 대략"]},
+{"start":29.09,"end":35.53,"en":"It was pretty scary at the time, but looking back, it was one of the best decisions I ever made.","ko":"그때는 꽤 두려웠지만, 돌이켜 보면 제가 내린 최고의 결정 중 하나였습니다.","vocab":["pretty — 꽤 (부사)","looking back — 돌이켜 보면"]},
+{"start":35.53,"end":46.26,"en":"The minute I dropped out, I could stop taking the required classes that didn't interest me, and begin dropping in on the ones that looked far more interesting.","ko":"중퇴하는 순간, 흥미 없던 필수 과목은 그만 듣고 훨씬 재미있어 보이는 수업을 청강하기 시작할 수 있었죠.","vocab":["the minute ~ — ~하자마자","drop in on — (수업에) 들르다, 청강하다","far more — 훨씬 더"]},
+{"start":46.26,"end":51.24,"en":"Reed College at that time offered perhaps the best calligraphy instruction in the country.","ko":"당시 리드 대학은 아마 미국 최고의 서체(캘리그래피) 교육을 제공했습니다.","vocab":["calligraphy — 서체, 캘리그래피","instruction — 교육, 가르침"]},
+{"start":51.24,"end":60.26,"en":"Throughout the campus, every poster, every label on every drawer was beautifully hand calligraphed, and I found it fascinating.","ko":"캠퍼스 곳곳의 모든 포스터, 모든 서랍의 라벨이 손글씨로 아름답게 쓰여 있었고, 저는 그게 정말 매혹적이었습니다.","vocab":["throughout — ~ 곳곳에","find it + 형용사 — 그것이 ~하다고 느끼다"]},
+{"start":60.26,"end":71.8,"en":"None of this had even a hope of any practical application in my life, but 10 years later, when we were designing the first Macintosh computer, it all came back to me.","ko":"이 중 어느 것도 제 삶에 실제로 쓰일 가망은 없어 보였지만, 10년 뒤 첫 매킨토시 컴퓨터를 설계할 때 그 모든 것이 다시 떠올랐습니다.","vocab":["practical application — 실제 활용","come back to someone — (기억이) 되살아나다"]},
+{"start":71.8,"end":77.6,"en":"If I had never dropped out, personal computers might not have had the wonderful typography that they do.","ko":"제가 중퇴하지 않았다면, 개인용 컴퓨터는 지금 같은 멋진 서체를 갖지 못했을지도 모릅니다.","vocab":["If I had p.p., ~ might not have p.p. — 가정법 과거완료","typography — 서체 디자인"]},
+{"start":77.6,"end":85.08,"en":"Of course it was impossible to connect the dots looking forward when I was in college, but it was very, very clear looking backwards.","ko":"물론 대학 시절 앞을 내다보며 점들을 잇는 건 불가능했지만, 뒤돌아보니 아주 분명했습니다.","vocab":["looking forward / looking backwards — 앞을 내다보며 / 뒤돌아보며"]},
+{"start":85.08,"end":88.81,"en":"So you have to trust that the dots will somehow connect in your future.","ko":"그러니 점들이 미래에 어떻게든 이어질 거라고 믿어야 합니다.","vocab":["somehow — 어떻게든"]},
+{"start":88.81,"end":97.71,"en":"Because believing that the dots will connect down the road will give you the confidence to follow your heart, even when it leads you off the well-worn path.","ko":"점들이 언젠가 이어진다는 믿음은, 마음이 남들 다 가는 길에서 벗어나게 할 때조차 그 마음을 따를 자신감을 주기 때문입니다.","vocab":["down the road — 앞으로, 언젠가","follow your heart — 마음을 따르다","well-worn path — 많은 사람이 다닌 뻔한 길"]},
+{"start":97.71,"end":101.83,"en":"My second story is about love and loss.","ko":"두 번째 이야기는 사랑과 상실에 관한 것입니다.","vocab":["loss — 상실, 잃음"]},
+{"start":101.83,"end":106.24,"en":"I was lucky — I found what I loved to do early in life.","ko":"저는 운이 좋았습니다. 하고 싶은 일을 일찍 찾았거든요.","vocab":["early in life — 인생 초반에"]},
+{"start":106.24,"end":117.19,"en":"Woz and I started Apple in my parents' garage when I was 20, and in ten years Apple had grown from just the two of us in a garage into a 2 billion dollar company with over 4,000 employees.","ko":"워즈와 저는 스무 살 때 부모님 차고에서 애플을 시작했고, 10년 만에 애플은 차고 속 단 둘에서 직원 4,000명이 넘는 20억 달러 회사로 성장했습니다.","vocab":["Woz — 공동 창업자 스티브 워즈니악의 애칭","grow from A into B — A에서 B로 성장하다"]},
+{"start":117.19,"end":119.49,"en":"And then I got fired.","ko":"그리고 저는 해고당했습니다.","vocab":["get fired — 해고당하다"]},
+{"start":119.49,"end":122.41,"en":"What had been the focus of my entire adult life was gone.","ko":"어른이 된 뒤 제 삶 전부의 중심이던 것이 사라졌습니다.","vocab":["what had been ~ — ~였던 것"]},
+{"start":122.41,"end":125.02,"en":"I really didn't know what to do for a few months.","ko":"몇 달 동안은 정말 무엇을 해야 할지 몰랐습니다.","vocab":["what to do — 무엇을 해야 할지"]},
+{"start":125.02,"end":128.7,"en":"I felt that I had let the previous generation of entrepreneurs down.","ko":"앞 세대 창업가들을 실망시켰다는 생각이 들었습니다.","vocab":["let someone down — ~를 실망시키다","entrepreneur — 창업가"]},
+{"start":128.7,"end":132.82,"en":"I'd been rejected, but I still loved what I did.","ko":"저는 거부당했지만, 여전히 제 일을 사랑했습니다.","vocab":["I'd been rejected — 거부당했었다 (과거완료 수동태)"]},
+{"start":132.82,"end":138.94,"en":"I didn't see it then, but it turned out that getting fired from Apple was the best thing that could have ever happened to me.","ko":"그때는 몰랐지만, 알고 보니 애플에서 해고된 것은 제게 일어날 수 있었던 최고의 일이었습니다.","vocab":["it turned out that ~ — 알고 보니 ~였다","could have ever happened — 일어날 수 있었던"]},
+{"start":138.94,"end":144.03,"en":"The heaviness of being successful was replaced by the lightness of being a beginner again.","ko":"성공의 무게가 다시 초보자가 되는 가벼움으로 바뀌었습니다.","vocab":["be replaced by — ~로 대체되다","heaviness / lightness — 무거움 / 가벼움"]},
+{"start":144.03,"end":147.3,"en":"It freed me to enter one of the most creative periods of my life.","ko":"그 덕분에 저는 인생에서 가장 창의적인 시기 중 하나로 들어설 수 있었습니다.","vocab":["free someone to ~ — ~가 자유롭게 …하게 해 주다"]},
+{"start":147.3,"end":155.88,"en":"During the next five years, I started a company named NeXT, another company named Pixar, and it's now the most successful animation studio in the world.","ko":"이후 5년 동안 저는 넥스트라는 회사와 픽사라는 또 다른 회사를 세웠고, 픽사는 지금 세계에서 가장 성공한 애니메이션 스튜디오입니다.","vocab":["a company named ~ — ~라는 이름의 회사"]},
+{"start":155.88,"end":160.08,"en":"I'm convinced that the only thing that kept me going was that I loved what I did.","ko":"저를 계속 버티게 한 유일한 것은 제가 하는 일을 사랑했다는 것이라고 확신합니다.","vocab":["I'm convinced that ~ — ~라고 확신한다","keep someone going — ~를 계속 버티게 하다"]},
+{"start":160.08,"end":162.36,"en":"You've got to find what you love.","ko":"여러분은 사랑하는 일을 찾아야 합니다.","vocab":["you've got to ~ — ~해야 한다 (= have to)"]},
+{"start":162.36,"end":169.28,"en":"Your work is gonna fill a large part of your life, and the only way to be truly satisfied is to do what you believe is great work.","ko":"일은 인생의 큰 부분을 채울 것이고, 진정으로 만족하는 유일한 방법은 스스로 훌륭하다고 믿는 일을 하는 것입니다.","vocab":["gonna — going to의 구어체","what you believe is great work — 훌륭하다고 믿는 일"]},
+{"start":169.28,"end":173.34,"en":"And the only way to do great work is to love what you do.","ko":"그리고 훌륭한 일을 하는 유일한 방법은 자신이 하는 일을 사랑하는 것입니다.","vocab":["the only way to ~ is to … — ~하는 유일한 방법은 …하는 것"]},
+{"start":173.34,"end":176.03,"en":"If you haven't found it yet, keep looking.","ko":"아직 찾지 못했다면, 계속 찾으세요.","vocab":["keep -ing — 계속 ~하다"]},
+{"start":176.03,"end":179.67,"en":"As with all matters of the heart, you'll know when you find it.","ko":"마음에 관한 모든 일이 그렇듯, 찾으면 알게 될 겁니다.","vocab":["as with ~ — ~와 마찬가지로","matters of the heart — 마음의 문제"]},
+{"start":179.67,"end":182.75,"en":"My third story is about death.","ko":"세 번째 이야기는 죽음에 관한 것입니다.","vocab":[]},
+{"start":182.75,"end":187.7,"en":"If you live each day as if it was your last, someday you'll most certainly be right.","ko":"매일을 마지막 날처럼 산다면, 언젠가는 틀림없이 그 말이 맞는 날이 올 것이다.","vocab":["as if — 마치 ~처럼","most certainly — 틀림없이"]},
+{"start":187.7,"end":197.92,"en":"For the past 33 years, I've looked in the mirror every morning and asked myself: If today were the last day of my life, would I wanna do what I am about to do today?","ko":"지난 33년 동안 저는 매일 아침 거울을 보며 물었습니다. '오늘이 내 인생의 마지막 날이라면, 오늘 하려는 일을 하고 싶을까?'","vocab":["be about to ~ — 막 ~하려 하다","If today were ~ — 가정법 과거","wanna — want to의 구어체"]},
+{"start":197.92,"end":208.11,"en":"Because almost everything — all external expectations, all pride, all fear of embarrassment or failure — these things just fall away in the face of death.","ko":"거의 모든 것, 즉 외부의 기대, 자존심, 창피나 실패에 대한 두려움은 죽음 앞에서 그냥 떨어져 나가기 때문입니다.","vocab":["fall away — 떨어져 나가다, 사라지다","in the face of — ~ 앞에서","embarrassment — 창피, 당혹"]},
+{"start":208.11,"end":215.55,"en":"Remembering that you are going to die is the best way I know to avoid the trap of thinking you have something to lose.","ko":"언젠가 죽는다는 것을 기억하는 것은, 잃을 게 있다는 생각의 함정을 피하는 제가 아는 최선의 방법입니다.","vocab":["avoid the trap of ~ — ~의 함정을 피하다","something to lose — 잃을 것"]},
+{"start":215.55,"end":219.2,"en":"There is no reason not to follow your heart.","ko":"마음을 따르지 않을 이유가 없습니다.","vocab":["no reason not to ~ — ~하지 않을 이유가 없다"]},
+{"start":219.2,"end":224.58,"en":"Your time is limited, so don't waste it living someone else's life.","ko":"여러분의 시간은 한정되어 있으니, 다른 사람의 삶을 사느라 낭비하지 마세요.","vocab":["waste time -ing — ~하느라 시간을 낭비하다"]},
+{"start":224.58,"end":228.62,"en":"Don't let the noise of others' opinions drown out your own inner voice.","ko":"다른 사람들 의견이라는 소음이 내면의 목소리를 덮어 버리게 두지 마세요.","vocab":["drown out — (소리를) 묻어 버리다","inner voice — 내면의 목소리"]},
+{"start":228.62,"end":235.85,"en":"Have the courage to follow your heart and intuition. They somehow already know what you truly want to become.","ko":"마음과 직관을 따를 용기를 가지세요. 그것들은 여러분이 진정 되고 싶은 것을 이미 알고 있습니다.","vocab":["have the courage to ~ — ~할 용기를 내다","intuition — 직관"]},
+{"start":235.85,"end":238.11,"en":"Everything else is secondary.","ko":"나머지는 모두 부차적입니다.","vocab":["secondary — 부차적인"]},
+{"start":238.11,"end":241.61,"en":"Stay hungry, stay foolish.","ko":"늘 갈망하고, 늘 우직하게.","vocab":["stay hungry — 계속 갈망하라","stay foolish — 바보처럼 우직하게 도전하라"]},
+{"start":241.61,"end":246.7,"en":"Thank you all very much.","ko":"모두 정말 감사합니다.","vocab":[]}
+]}</script>
+
+<script>
+'use strict';
+// 내보내기용 원본 HTML (실행 전 상태)
+const PRISTINE = '<!doctype html>\n' + document.documentElement.outerHTML;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = t => { t = Math.max(0, +t || 0); const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return m + ':' + s; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
+
+/* ---------- 상태 ---------- */
+const S = { src: null, key: '', items: [], best: {}, cur: 0, rep: 0, reps: 3, rate: 1, shadow: true, rec: true, review: true, wait: 'x1.3', showEn: true, showKo: true, state: 'idle', paused: false,
+  time: 0,      // 이 영상 누적 학습 시간(초)
+  hist: {},     // 문장 id → [[시각, 점수], …]
+  wrong: {},    // 단어 → { n: 틀린 횟수, heard: 마지막 인식, ids: [문장 id], fixed: 나중에 맞혔는지 }
+  queue: null   // 복습 모드일 때 문장 id 목록
+};
+var pendingFileItems = null;
+const blobs = new Map();       // 문장 id → {url}
+const results = new Map();     // 문장 id → 채점 결과
+let run = 0;                   // 진행 중인 재생 흐름 번호 (새 동작이 시작되면 이전 흐름은 멈춘다)
+let cap = null;                // 진행 중인 녹음
+let idSeq = 0;
+const newId = () => 's' + Date.now().toString(36) + (idSeq++);
+
+/* ---------- 플레이어 추상화 ---------- */
+const vid = $('#vid');
+const P = {
+  kind: null, yt: null, ytReady: false, pendingId: null,
+  time() { return this.kind === 'yt' ? (this.ytReady ? this.yt.getCurrentTime() : 0) : vid.currentTime; },
+  dur() { return this.kind === 'yt' ? (this.ytReady ? this.yt.getDuration() : 0) : (vid.duration || 0); },
+  ready() { return this.kind === 'yt' ? this.ytReady : (this.kind === 'file' && vid.readyState >= 1); },
+  seek(t) { this.kind === 'yt' ? this.yt.seekTo(t, true) : (vid.currentTime = t); },
+  play() { this.kind === 'yt' ? this.yt.playVideo() : vid.play().catch(() => {}); },
+  pause() { if (this.kind === 'yt') { this.ytReady && this.yt.pauseVideo(); } else vid.pause(); },
+  rate(r) { if (this.kind === 'yt') { this.ytReady && this.yt.setPlaybackRate(r); } else { vid.preservesPitch = true; vid.playbackRate = r; } }
+};
+function loadYT(id) {
+  P.kind = 'yt'; vid.pause(); vid.hidden = true; $('#emptyPlayer').hidden = true;
+  const host = document.getElementById('ytHost'); host.style.display = '';
+  P.pendingId = id;
+  if (P.yt) { if (P.ytReady) P.yt.cueVideoById(id); return; }   // 준비 전이면 onReady에서 바꾼다
+  if (!document.getElementById('ytApi')) { const s = document.createElement('script'); s.id = 'ytApi'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => banner('유튜브 플레이어를 불러오지 못했습니다. 인터넷 연결을 확인하거나 로컬 영상 파일을 쓰세요.', true); document.head.appendChild(s); }
+}
+window.onYouTubeIframeAPIReady = () => {
+  const vars = { cc_load_policy: 0, iv_load_policy: 3, playsinline: 1, rel: 0, modestbranding: 1 };
+  if (/^https?:/.test(location.protocol)) vars.origin = location.origin;
+  const first = P.pendingId;
+  P.yt = new YT.Player('ytHost', { videoId: first, playerVars: vars, events: {
+    onReady: () => { P.ytReady = true; if (P.pendingId !== first) P.yt.cueVideoById(P.pendingId); P.rate(S.rate); grabTitle(); },
+    onStateChange: grabTitle,
+    onError: e => {
+      const m = { 2: '영상 ID가 잘못되었습니다.', 5: '이 브라우저에서 재생할 수 없는 영상입니다.', 100: '영상을 찾을 수 없습니다(삭제·비공개).', 101: '영상 주인이 다른 사이트 재생을 막았습니다.', 150: '영상 주인이 다른 사이트 재생을 막았습니다.', 153: '유튜브가 이 페이지 주소를 확인하지 못했습니다(file://로 열었을 때 생김).' }[e.data] || ('재생 오류 ' + e.data);
+      banner('유튜브 오류 ' + e.data + ': ' + m + ' → 영상 파일을 내려받아 [새 영상 불러오기]에서 로컬 파일로 여세요.', true);
+    } } });
+};
+function grabTitle() {   // 주소로만 연 영상은 제목을 플레이어에서 가져와 대시보드에 쓴다
+  const s = S.src; if (!s || s.type !== 'yt' || s.title || !P.ytReady) return;
+  const d = P.yt.getVideoData && P.yt.getVideoData();
+  if (d && d.video_id === s.id && d.title) { s.title = d.title; $('#srcName').textContent = 'YouTube · ' + d.title; save(); }
+}
+function loadFile(file) {
+  P.kind = 'file'; if (P.ytReady) P.yt.pauseVideo();
+  const host = document.getElementById('ytHost'); host.style.display = 'none';
+  if (vid.src) URL.revokeObjectURL(vid.src);
+  vid.src = URL.createObjectURL(file); vid.hidden = false; vid.controls = true; $('#emptyPlayer').hidden = true;
+  vid.onloadedmetadata = () => P.rate(S.rate);
+}
+
+/* ---------- 학습 세트 ---------- */
+function normItem(o, i) {
+  const start = toSec(o.start), end = toSec(o.end);
+  const en = String(o.en ?? o.text ?? o.english ?? '').trim();
+  if (!isFinite(start) || !isFinite(end)) throw new Error((i + 1) + '번째 문장: start / end 시간을 읽을 수 없습니다.');
+  if (end <= start) throw new Error((i + 1) + '번째 문장: end(' + o.end + ')가 start(' + o.start + ')보다 커야 합니다.');
+  if (!en) throw new Error((i + 1) + '번째 문장: en(영어 문장)이 비어 있습니다.');
+  let vocab = o.vocab ?? o.vocabulary ?? [];
+  if (typeof vocab === 'string') vocab = vocab.split(/\n|;/);
+  if (!Array.isArray(vocab)) vocab = [vocab];
+  vocab = vocab.map(v => typeof v === 'string' ? v : [v.word ?? v.term ?? v.expression ?? v.en ?? '', v.meaning ?? v.ko ?? v.definition ?? ''].filter(Boolean).join(' — ')).map(s => s.trim()).filter(Boolean);
+  return { id: o.id || newId(), start: +start.toFixed(3), end: +end.toFixed(3), en, ko: String(o.ko ?? o.korean ?? o.translation ?? '').trim(), vocab };
+}
+function toSec(v) {
+  if (typeof v === 'number') return v;
+  const s = String(v ?? '').trim().replace(',', '.');
+  if (/^\d+(\.\d+)?$/.test(s)) return +s;
+  const p = s.split(':').map(Number);
+  if (p.some(isNaN) || p.length < 2 || p.length > 3) return NaN;
+  return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
+}
+function sortItems() { S.items.sort((a, b) => a.start - b.start); }
+function save() {
+  if (!S.key) return;
+  const src = S.src && (S.src.type === 'yt' ? { type: 'yt', id: S.src.id, title: S.src.title } : { type: 'file', name: S.src.name, size: S.src.size });
+  const ok = store.set('vss:' + S.key, { src, items: S.items, best: S.best, time: Math.round(S.time), hist: S.hist, wrong: S.wrong, updated: Date.now() });
+  if (!ok) toast('브라우저 저장 공간에 저장하지 못했습니다(시크릿 창 등). JSON 내보내기로 백업하세요.');
+}
+
+/* ---------- 자막 파싱 ---------- */
+function parseSubs(text, merge) {
+  const lines = text.replace(/\r/g, '').replace(/^﻿/, '').split('\n');
+  const TIME = /([\d:.,]+)\s*-->\s*([\d:.,]+)/;
+  const raw = []; let c = null;
+  lines.forEach((l, k) => {   // 줄 단위로 읽는다 (자동 자막에는 공백만 있는 줄이 끼어 있다)
+    const m = l.match(TIME);
+    if (m) { c = { a: toSec(m[1]), e: toSec(m[2]), tl: [] }; raw.push(c); return; }
+    if (!c) return;
+    if (/^\d+$/.test(l.trim()) && TIME.test(lines[k + 1] || '')) return;   // SRT 번호 줄
+    c.tl.push(l);
+  });
+  const cues = []; let prev = [];
+  for (const { a, e, tl: rawLines } of raw) {
+    if (!(e > a)) continue;
+    let tl = rawLines.map(l => l.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').trim()).filter(Boolean);
+    const fresh = tl.filter(l => !prev.includes(l));   // 자동 자막의 겹치는 줄 제거
+    prev = tl;
+    if (!fresh.length) continue;
+    cues.push({ start: a, end: e, en: fresh.join(' ').replace(/\s+/g, ' ') });
+  }
+  if (!merge) return cues;
+  const out = []; let cur = null;
+  for (const c of cues) {
+    if (!cur) cur = { ...c }; else { cur.end = c.end; cur.en += ' ' + c.en; }
+    if (/[.?!…]["')\]]?$/.test(cur.en) || cur.end - cur.start >= 10) { out.push(cur); cur = null; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function parseAny(txt) {
+  txt = txt.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  if (/^[\[{]/.test(txt)) {
+    let data;
+    try { data = JSON.parse(txt); } catch (e) { throw new Error('JSON 형식 오류: ' + e.message + '\n(따옴표·쉼표·대괄호를 확인하세요)'); }
+    const arr = Array.isArray(data) ? data : (data.sentences || data.items || data.data);
+    if (!Array.isArray(arr) || !arr.length) throw new Error('JSON 안에서 문장 배열을 찾지 못했습니다. [{ "start", "end", "en", "ko", "vocab" }, …] 형태로 넣어 주세요.');
+    const obj = Array.isArray(data) ? {} : data, lg = obj.log;
+    const log = lg && typeof lg === 'object' ? { time: +lg.time || 0, hist: lg.hist && typeof lg.hist === 'object' ? lg.hist : {}, wrong: lg.wrong && typeof lg.wrong === 'object' ? lg.wrong : {} } : null;
+    return { items: arr.map(normItem), best: obj.best || null, source: obj.source || null, log };
+  }
+  if (txt.includes('-->')) return { items: parseSubs(txt, $('#ldMerge').checked).map(normItem) };
+  throw new Error('JSON 배열 또는 SRT/VTT 자막 형식이 아닙니다.');
+}
+function parseYT(u) {
+  u = u.trim();
+  if (/^[\w-]{11}$/.test(u)) return u;
+  const m = u.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/|\/v\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+/* ---------- 발음 채점 ---------- */
+const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = ' ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+function numWords(n) {
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : '');
+  if (n < 1000) return ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + numWords(n % 100) : '');
+  if (n < 1e6) return numWords(Math.floor(n / 1000)) + ' thousand' + (n % 1000 ? ' ' + numWords(n % 1000) : '');
+  if (n < 1e9) return numWords(Math.floor(n / 1e6)) + ' million' + (n % 1e6 ? ' ' + numWords(n % 1e6) : '');
+  return String(n).split('').map(d => ONES[d]).join(' ');
+}
+const CONTR = [[/\bcan't\b/g, 'can not'], [/\bcannot\b/g, 'can not'], [/\bwon't\b/g, 'will not'], [/\bain't\b/g, 'is not'], [/n't\b/g, ' not'], [/\bi'm\b/g, 'i am'], [/\blet's\b/g, 'let us'], [/\b(it|that|what|there|here|he|she|who|where|how)'s\b/g, '$1 is'], [/'re\b/g, ' are'], [/'ve\b/g, ' have'], [/'ll\b/g, ' will'], [/'d\b/g, ' would'], [/\bgonna\b/g, 'going to'], [/\bwanna\b/g, 'want to'], [/\bgotta\b/g, 'got to']];
+function normWords(s) {
+  s = String(s || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/(\d),(?=\d{3})/g, '$1');
+  s = s.replace(/\d+/g, m => ' ' + numWords(+m) + ' ');
+  for (const [re, r] of CONTR) s = s.replace(re, r);
+  return s.replace(/[^a-z0-9'\s]/g, ' ').replace(/'/g, '').split(/\s+/).filter(Boolean);
+}
+function lev(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } }
+  return d[b.length];
+}
+const wsim = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length, 1);
+function align(ref, hyp) {   // 단어 단위 정렬 → 원문 단어마다 대응한 인식 단어
+  const n = ref.length, m = hyp.length, D = [], B = [];
+  for (let i = 0; i <= n; i++) { D.push(new Float64Array(m + 1)); B.push(new Uint8Array(m + 1)); D[i][0] = i; B[i][0] = 1; }
+  for (let j = 1; j <= m; j++) { D[0][j] = j; B[0][j] = 2; }
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+    const sub = D[i - 1][j - 1] + (1 - wsim(ref[i - 1], hyp[j - 1])), del = D[i - 1][j] + 1, ins = D[i][j - 1] + 1;
+    if (sub <= del && sub <= ins) { D[i][j] = sub; B[i][j] = 0; } else if (del <= ins) { D[i][j] = del; B[i][j] = 1; } else { D[i][j] = ins; B[i][j] = 2; }
+  }
+  const match = new Array(n).fill(null); let i = n, j = m;
+  while (i > 0 || j > 0) { const b = i > 0 && j > 0 ? B[i][j] : (i > 0 ? 1 : 2); if (b === 0) { match[i - 1] = hyp[j - 1]; i--; j--; } else if (b === 1) i--; else j--; }
+  return match;
+}
+function scoreText(en, heard) {
+  const tokens = en.split(/\s+/).filter(Boolean).map(t => ({ t, words: normWords(t) }));
+  const ref = [], owner = [];
+  tokens.forEach((tk, k) => tk.words.forEach(w => { ref.push(w); owner.push(k); }));
+  const match = align(ref, normWords(heard));
+  const sims = ref.map((w, i) => match[i] ? wsim(w, match[i]) : 0);
+  tokens.forEach((tk, k) => {
+    const idx = owner.map((o, i) => o === k ? i : -1).filter(i => i >= 0);
+    if (!idx.length) { tk.cls = ''; return; }
+    tk.sim = idx.reduce((s, i) => s + sims[i], 0) / idx.length;
+    tk.heard = idx.map(i => match[i] || '—').join(' ');
+    tk.cls = tk.sim >= 0.88 ? 'g' : tk.sim >= 0.62 ? 'y' : 'r';
+  });
+  const score = ref.length ? Math.round(sims.reduce((a, b) => a + b, 0) / ref.length * 100) : 0;
+  const focus = tokens.filter(t => t.cls === 'r' || t.cls === 'y').map(t => t.t.replace(/^[^\w']+|[^\w']+$/g, ''));
+  return { score, tokens, heard, focus };
+}
+const cls = n => n >= 88 ? 'g' : n >= 62 ? 'y' : 'r';
+
+/* ---------- 마이크 · 음성 인식 ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let mic = null, actx = null, analyser = null, meterOn = false;
+async function getMic() {
+  if (mic) return mic;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('이 주소에서는 마이크를 쓸 수 없습니다(https 또는 localhost 필요).'); return null; }
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = actx.createAnalyser(); analyser.fftSize = 512;
+    actx.createMediaStreamSource(mic).connect(analyser);
+    return mic;
+  } catch (e) { toast('마이크 사용이 거부되었습니다. 주소창 왼쪽 자물쇠 아이콘에서 마이크를 허용하세요.'); return null; }
+}
+function meterLoop() {
+  if (!meterOn || !analyser) { $('#meter').style.width = '0'; return; }
+  const a = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(a);
+  let s = 0; for (const v of a) s += ((v - 128) / 128) ** 2;
+  $('#meter').style.width = Math.min(100, Math.sqrt(s / a.length) * 400) + '%';
+  requestAnimationFrame(meterLoop);
+}
+async function startCapture() {
+  const stream = await getMic();
+  let rec = null; const chunks = [];
+  if (stream && window.MediaRecorder) {
+    if (actx && actx.state === 'suspended') actx.resume();
+    const mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t));
+    rec = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.start(); meterOn = true; meterLoop();
+  }
+  let sr = null, finalT = '', interim = '', srDone = null;
+  if (SR && stream) {
+    sr = new SR(); sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true;
+    sr.onresult = e => { finalT = ''; interim = ''; for (const r of e.results) (r.isFinal ? (finalT += r[0].transcript + ' ') : (interim += r[0].transcript)); $('#live').textContent = '🗣 ' + (finalT + interim).trim(); };
+    srDone = new Promise(r => { sr.onend = r; });
+    sr.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('음성 인식이 허용되지 않았습니다.'); else if (e.error === 'network') toast('음성 인식 서버에 연결하지 못했습니다(인터넷 필요).'); };
+    try { sr.start(); } catch { srDone = null; }
+  }
+  return {
+    rec,
+    async stop() {
+      meterOn = false;
+      let blob = null;
+      if (rec && rec.state !== 'inactive') { const p = new Promise(r => rec.onstop = r); rec.stop(); await p; blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); }
+      if (sr) { try { sr.stop(); } catch {} if (srDone) await Promise.race([srDone, wait(2500)]); }
+      return { blob: blob && blob.size ? blob : null, text: sr ? (finalT + ' ' + interim).trim() : null };
+    },
+    abort() { meterOn = false; try { rec && rec.state !== 'inactive' && rec.stop(); } catch {} try { sr && sr.abort(); } catch {} }
+  };
+}
+
+/* ---------- 재생 흐름 (상태 머신) ---------- */
+const BADGE = { idle: '⏸ 대기', listening: '🎧 원본 문장 듣는 중', speaking: '🎙️ 내 차례! 따라 말하세요', reviewing: '🔊 방금 녹음한 내 발음 확인 중', done: '✅ 반복 완료' };
+function setState(s) {
+  S.state = s; const b = $('#badge'); b.className = 'badge ' + s; b.textContent = (S.paused && s !== 'idle' && s !== 'done' ? '⏸ 일시정지 · ' : '') + BADGE[s];
+  $('#prog').className = 'prog ' + s;
+  if (s === 'idle' || s === 'done') setProg(s === 'done' ? 1 : 0, '');
+  $('#bPlay').textContent = (s === 'idle' || s === 'done' || S.paused) ? '▶ 재생' : '❚❚ 일시정지';
+  $('#count').textContent = S.rep && s !== 'idle' ? S.rep + ' / ' + (S.reps === Infinity ? '∞' : S.reps) + '회' : '';
+}
+function setProg(f, txt) { $('#prog i').style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; if (txt !== undefined) $('#progTxt').textContent = txt; }
+function haltMedia() { P.pause(); const r = $('#rev'); r.pause(); if (cap) { cap.abort(); cap = null; } meterOn = false; }
+function ensureReady() {
+  if (!S.items.length) { toast('문장이 없습니다. [새 영상 불러오기]에서 자막을 넣거나 아래 편집에서 문장을 추가하세요.'); return false; }
+  if (!P.ready()) { toast(P.kind ? '영상이 아직 준비되지 않았습니다. 잠시 후 다시 눌러 주세요.' : '먼저 영상을 불러와 주세요.'); return false; }
+  return true;
+}
+function playSeg(it, my) {
+  return new Promise(res => {
+    P.rate(S.rate); P.seek(it.start); P.play();
+    let armed = false, t0 = performance.now(), wasPaused = false;
+    const h = setInterval(() => {
+      if (my !== run) { clearInterval(h); res(false); return; }
+      if (S.paused) { if (!wasPaused) { P.pause(); wasPaused = true; } return; }
+      if (wasPaused) { P.play(); wasPaused = false; }
+      const t = P.time();
+      if (!armed) {   // seek가 실제로 반영될 때까지 기다린다
+        if (t >= it.start - 0.3 && t < it.start + 1.5) armed = true;
+        else if (performance.now() - t0 > 3000) { P.seek(it.start); P.play(); t0 = performance.now(); }
+        return;
+      }
+      setProg((t - it.start) / (it.end - it.start), fmt(t) + ' / ' + fmt(it.end));
+      const d = P.dur();
+      if (t >= it.end - 0.02 || (d && t >= d - 0.15)) { clearInterval(h); P.pause(); res(true); }
+    }, 50);
+  });
+}
+function countdown(sec, my) {
+  return new Promise(res => {
+    let el = 0, last = performance.now();
+    const h = setInterval(() => {
+      const n = performance.now();
+      if (my !== run) { clearInterval(h); res(false); return; }
+      if (!S.paused) el += (n - last) / 1000; last = n;
+      setProg(el / sec, '말하기 남은 시간 ' + Math.max(0, sec - el).toFixed(1) + '초');
+      if (el >= sec) { clearInterval(h); res(true); }
+    }, 50);
+  });
+}
+function playBlob(id, my) {
+  return new Promise(res => {
+    const b = blobs.get(id), a = $('#rev');
+    if (!b) { res(false); return; }
+    a.src = b.url; a.currentTime = 0; a.play().catch(() => res(false));
+    let wasPaused = false;
+    const h = setInterval(() => {
+      if (my !== run) { clearInterval(h); a.pause(); res(false); return; }
+      if (S.paused && !wasPaused) { a.pause(); wasPaused = true; } else if (!S.paused && wasPaused) { a.play(); wasPaused = false; }
+      if (isFinite(a.duration) && a.duration) setProg(a.currentTime / a.duration, '내 녹음 ' + a.currentTime.toFixed(1) + '초');
+      if (a.ended) { clearInterval(h); res(true); }
+    }, 50);
+  });
+}
+function waitSecs(it) {
+  if (S.wait[0] === 'x') return Math.max(1.5, (it.end - it.start) * parseFloat(S.wait.slice(1)));
+  return +S.wait;
+}
+async function speak(it, my) {
+  setState('speaking'); $('#live').textContent = '';
+  let c = null;
+  if (S.rec) { c = await startCapture(); if (my !== run) { c.abort(); return; } cap = c; }
+  const ok = await countdown(waitSecs(it), my);
+  if (!c) return;
+  if (!ok) return;   // 정지되면 haltMedia가 녹음을 취소한다
+  cap = null;
+  $('#progTxt').textContent = '채점 중…';
+  const { blob, text } = await c.stop();
+  if (blob) { const old = blobs.get(it.id); old && URL.revokeObjectURL(old.url); blobs.set(it.id, { url: URL.createObjectURL(blob) }); }
+  if (text === null) { if (!SR) toast('이 브라우저는 음성 인식을 지원하지 않아 채점은 건너뜁니다(Chrome·Edge 권장).'); }
+  else {
+    const r = scoreText(it.en, text); results.set(it.id, r);
+    if (r.heard) { record(it, r); save(); }   // 아무것도 인식 못 했으면 기록하지 않는다
+  }
+  renderStage(); renderList();
+}
+const wordKey = t => t.toLowerCase().replace(/[’‘]/g, "'").replace(/^[^a-z0-9']+|[^a-z0-9']+$/g, '');
+function record(it, r) {
+  if (!(S.best[it.id] >= r.score)) S.best[it.id] = r.score;
+  (S.hist[it.id] = S.hist[it.id] || []).push([Date.now(), r.score]);
+  if (S.hist[it.id].length > 30) S.hist[it.id].shift();
+  // 한 문장에 같은 단어가 여러 번 나오면, 하나라도 틀렸을 때만 '틀림' 1회로 센다
+  const verdict = new Map();
+  for (const t of r.tokens) {
+    const w = wordKey(t.t); if (!w || !t.cls) continue;
+    const v = verdict.get(w);
+    if (!v || (v.ok && t.cls !== 'g')) verdict.set(w, { ok: t.cls === 'g', heard: t.heard });
+  }
+  for (const [w, v] of verdict) {
+    const e = S.wrong[w];
+    if (v.ok) { if (e && e.ids.includes(it.id)) e.fixed = true; continue; }
+    const n = e || (S.wrong[w] = { n: 0, heard: '', ids: [], fixed: false });
+    n.n++; n.heard = v.heard; n.fixed = false; if (!n.ids.includes(it.id)) n.ids.push(it.id);
+  }
+}
+// 학습 시간: 듣기·말하기·확인 중이고 일시정지가 아닐 때만 1초씩 센다
+setInterval(() => {
+  if (!['listening', 'speaking', 'reviewing'].includes(S.state) || S.paused || document.hidden) return;
+  S.time++; if (S.time % 15 === 0) save();
+}, 1000);
+async function startSentence(i) {
+  if (!ensureReady()) return;
+  i = Math.max(0, Math.min(S.items.length - 1, i));
+  const my = ++run; haltMedia();
+  S.cur = i; S.rep = 0; S.paused = false; renderAll();
+  const it = S.items[i];
+  while (my === run) {
+    S.rep++; setState('listening');
+    if (!await playSeg(it, my)) return;
+    if (S.shadow) {
+      await speak(it, my); if (my !== run) return;
+      if (S.rec && S.review && blobs.has(it.id)) { setState('reviewing'); await playBlob(it.id, my); if (my !== run) return; }
+    }
+    if (S.rep >= S.reps) break;
+    await wait(S.shadow ? 400 : 700); if (my !== run) return;
+  }
+  if (my !== run) return;
+  setState('done'); save();
+  if (S.queue) {   // 복습 모드: 다음 복습 문장으로 자동 이동
+    const nx = S.queue[S.queue.indexOf(it.id) + 1];
+    if (!nx) { toast('🎉 복습 목록을 끝까지 돌았습니다.'); return; }
+    await wait(1200); if (my === run) startSentence(S.items.findIndex(x => x.id === nx));
+  }
+}
+function nav(d) {   // 이전·다음: 복습 모드면 복습 목록 안에서만
+  if (!S.queue) return startSentence(S.cur + d);
+  const q = S.queue, id = q[q.indexOf(S.items[S.cur] && S.items[S.cur].id) + d] || q[d > 0 ? 0 : q.length - 1];
+  startSentence(S.items.findIndex(x => x.id === id));
+}
+function stopAll() { run++; haltMedia(); S.paused = false; S.rep = 0; setState('idle'); $('#live').textContent = ''; save(); }
+function togglePause() {
+  if (S.state === 'idle' || S.state === 'done') { startSentence(S.cur); return; }
+  S.paused = !S.paused;
+  if (cap && cap.rec) { try { S.paused ? cap.rec.pause() : cap.rec.resume(); } catch {} }
+  setState(S.state);
+}
+async function compare() {
+  const it = S.items[S.cur]; if (!it || !ensureReady()) return;
+  if (!blobs.has(it.id)) { toast('아직 이 문장의 내 녹음이 없습니다. 먼저 따라 말하기를 해 주세요.'); return; }
+  const my = ++run; haltMedia(); S.paused = false; S.rep = 0;
+  setState('listening'); if (!await playSeg(it, my)) return;
+  await wait(300); if (my !== run) return;
+  setState('reviewing'); await playBlob(it.id, my);
+  if (my === run) setState('idle');
+}
+async function playMine() {
+  const it = S.items[S.cur]; if (!it) return;
+  if (!blobs.has(it.id)) { toast('아직 이 문장의 내 녹음이 없습니다.'); return; }
+  const my = ++run; haltMedia(); S.paused = false; S.rep = 0;
+  setState('reviewing'); await playBlob(it.id, my);
+  if (my === run) setState('idle');
+}
+
+/* ---------- 화면 ---------- */
+const LOCK = '<span class="lock">🔒 숨김 처리됨</span>';
+function renderStage() {
+  const it = S.items[S.cur];
+  $('#idxInfo').textContent = it ? (S.cur + 1) + ' / ' + S.items.length + ' · ' + fmt(it.start) + '–' + fmt(it.end) : '';
+  if (!it) { $('#stEn').innerHTML = '<span class="lock">문장이 없습니다</span>'; $('#stKo').textContent = ''; $('#result').innerHTML = ''; $('#vocab').innerHTML = ''; return; }
+  const r = results.get(it.id);
+  if (!S.showEn) $('#stEn').innerHTML = LOCK;
+  else if (r) $('#stEn').innerHTML = r.tokens.map(t => t.cls ? `<span class="w ${t.cls}"${t.cls !== 'g' ? ` title="인식: ${esc(t.heard)}"` : ''}>${esc(t.t)}</span>` : esc(t.t)).join(' ');
+  else $('#stEn').textContent = it.en;
+  $('#stKo').innerHTML = S.showKo ? esc(it.ko) : (it.ko ? LOCK : '');
+  let h = '';
+  if (r) {
+    h += `<div class="scoreline"><span class="score pill ${cls(r.score)}">${r.score}점</span>${S.best[it.id] != null ? `<span class="heard">최고 ${S.best[it.id]}점</span>` : ''}`;
+    h += S.showEn ? `<span class="heard">인식된 말: “${esc(r.heard || '(인식된 음성 없음)')}”</span></div>` : '</div>';
+    if (S.showEn && r.focus.length) h += `<div class="focus">집중 교정 단어: <b>${r.focus.map(esc).join(', ')}</b>${r.tokens.some(t => t.cls === 'y') ? ' <span class="heard">(노란 단어에 마우스를 올리면 인식된 발음이 보입니다)</span>' : ''}</div>`;
+  } else if (S.best[it.id] != null) h = `<div class="scoreline"><span class="heard">이 문장 최고 점수 <span class="pill ${cls(S.best[it.id])}">${S.best[it.id]}점</span></span></div>`;
+  $('#result').innerHTML = h;
+  $('#vocab').innerHTML = S.showEn || S.showKo ? it.vocab.map(v => `<div>📌 ${esc(v)}</div>`).join('') : '';
+  $('#bMine').disabled = $('#bCompare').disabled = !blobs.has(it.id);
+}
+function renderList() {
+  const shown = S.queue ? S.queue.map(id => S.items.findIndex(x => x.id === id)).filter(i => i >= 0) : S.items.map((_, i) => i);
+  $('#listInfo').textContent = S.queue ? '복습 ' + shown.length + ' / 전체 ' + S.items.length : S.items.length + '문장';
+  $('#reviewBar').hidden = !S.queue;
+  if (S.queue) $('#reviewInfo').textContent = '🔁 복습 모드 · 점수가 낮은 순서로 ' + shown.length + '문장';
+  $('#list').innerHTML = shown.length ? shown.map(i => {
+    const it = S.items[i], b = S.best[it.id];
+    return `<button class="item${i === S.cur ? ' active' : ''}" data-i="${i}"><div class="meta"><span>${i + 1}. ${fmt(it.start)}–${fmt(it.end)}${blobs.has(it.id) ? ' · 🎙️' : ''}</span>${b != null ? `<span class="pill ${cls(b)}">${b}</span>` : ''}</div>`
+      + `<div class="t">${S.showEn ? esc(it.en) : LOCK}</div>${it.ko ? `<div class="k">${S.showKo ? esc(it.ko) : LOCK}</div>` : ''}</button>`;
+  }).join('') : '<p class="note">아직 문장이 없습니다.</p>';
+  const a = $('#list .active'); if (a) a.scrollIntoView({ block: 'nearest' });
+}
+function fillEditor() {
+  const it = S.items[S.cur];
+  $('#eStart').value = it ? it.start : ''; $('#eEnd').value = it ? it.end : '';
+  $('#eEn').value = it ? it.en : ''; $('#eKo').value = it ? it.ko : ''; $('#eVoc').value = it ? it.vocab.join('\n') : '';
+  $('#eErr').textContent = '';
+}
+function renderToggles() {
+  const set = (el, on, a, b) => { el.setAttribute('aria-pressed', on); el.textContent = on ? a : b; };
+  set($('#tShadow'), S.shadow, '따라 말하기 켜짐', '따라 말하기 꺼짐 (듣기만)');
+  set($('#tRec'), S.rec, '🎙️ 녹음·채점 켜짐', '🎙️ 녹음·채점 꺼짐');
+  set($('#tReview'), S.review, '🔊 녹음 직후 자동 재생 켜짐', '🔊 녹음 직후 자동 재생 꺼짐');
+  set($('#tEn'), S.showEn, '영어 자막 표시 중', '영어 자막 숨김');
+  set($('#tKo'), S.showKo, '한국어 번역 표시 중', '한국어 번역 숨김');
+  $('#tRec').disabled = $('#tReview').disabled = $('#selWait').disabled = !S.shadow;
+  $('#tReview').disabled = !S.shadow || !S.rec;
+  document.querySelectorAll('#segRep button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'inf' ? Infinity : +b.dataset.v) === S.reps));
+  document.querySelectorAll('#segRate button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.rate));
+}
+function renderAll() { renderStage(); renderList(); fillEditor(); renderToggles(); }
+function banner(msg, bad) { const d = document.createElement('div'); d.className = 'banner' + (bad ? ' bad' : ''); d.textContent = msg; $('#banners').appendChild(d); }
+
+/* ---------- 학습 대시보드 · 복습 ---------- */
+const hms = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + '시간 ' + m + '분' : m ? m + '분 ' + (s % 60) + '초' : s + '초'; };
+const when = ts => new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function spark(h) {   // 문장별 점수 추이 (y: 0~100점, 점마다 시각·점수 툴팁)
+  if (!h || !h.length) return '<span class="heard">—</span>';
+  const W = 120, H = 30, p = 5, n = h.length;
+  const x = i => n === 1 ? W / 2 : p + i * (W - 2 * p) / (n - 1), y = v => H - p - v / 100 * (H - 2 * p);
+  const pts = h.map((d, i) => x(i).toFixed(1) + ',' + y(d[1]).toFixed(1)).join(' ');
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="점수 추이 ${h.map(d => d[1]).join(', ')}">`
+    + `<line x1="${p}" x2="${W - p}" y1="${y(88)}" y2="${y(88)}"><title>88점 기준선</title></line>`
+    + (n > 1 ? `<polyline points="${pts}"/>` : '')
+    + h.map((d, i) => `<circle cx="${x(i)}" cy="${y(d[1])}" r="${i === n - 1 ? 4 : 2.5}"><title>${when(d[0])} · ${d[1]}점</title></circle>`).join('') + '</svg>';
+}
+function allSets() {   // 이 브라우저에 저장된 모든 영상
+  const out = [];
+  for (let k = 0; k < localStorage.length; k++) {
+    const key = localStorage.key(k); if (!key || !key.startsWith('vss:')) continue;
+    const d = store.get(key); if (!d || !Array.isArray(d.items)) continue;
+    out.push({ key: key.slice(4), d: key.slice(4) === S.key ? { ...d, items: S.items, best: S.best, time: S.time, hist: S.hist, wrong: S.wrong, src: S.src } : d });
+  }
+  return out.sort((a, b) => (b.d.updated || 0) - (a.d.updated || 0));
+}
+const setTitle = d => d.src ? (d.src.type === 'yt' ? (d.src.title || 'YouTube ' + d.src.id) : '📁 ' + d.src.name) : '(이름 없음)';
+const avgBest = d => { const v = d.items.map(it => d.best[it.id]).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+const dashOpt = { scope: 'cur', fixed: false };
+function reviewTargets() {
+  const weak = new Set(Object.values(S.wrong).filter(e => !e.fixed).flatMap(e => e.ids));
+  return S.items.filter(it => S.hist[it.id] && (S.best[it.id] < 88 || weak.has(it.id)))
+    .sort((a, b) => (S.best[a.id] ?? 0) - (S.best[b.id] ?? 0)).map(it => it.id);
+}
+function startReview() {
+  const q = reviewTargets();
+  if (!q.length) return toast('복습할 문장이 없습니다. 따라 말하기로 채점을 먼저 받아 보세요(88점 미만이거나 틀린 단어가 있는 문장이 복습 대상).');
+  S.queue = q; closeDash(); renderList();
+  startSentence(S.items.findIndex(x => x.id === q[0]));
+}
+function endReview() { S.queue = null; renderList(); toast('복습 모드를 끝냈습니다.'); }
+function renderDash() {
+  const sets = allSets(), cur = sets.find(s => s.key === S.key);
+  const totalTime = sets.reduce((a, s) => a + (s.d.time || 0), 0);
+  let h = '';
+  // 1) 이 영상
+  if (cur) {
+    const d = cur.d, tried = d.items.filter(it => d.hist[it.id]), avg = avgBest(d);
+    const good = d.items.filter(it => d.best[it.id] >= 88).length;
+    const open = Object.values(d.wrong).filter(e => !e.fixed).length, attempts = tried.reduce((a, it) => a + d.hist[it.id].length, 0);
+    h += `<div class="dsec"><b>이 영상</b><span class="heard">${esc(setTitle(d))}</span><button class="primary" id="dReview" style="margin-left:auto">🔁 오답 문장 복습 시작 (${reviewTargets().length})</button></div>`;
+    h += `<div class="tiles"><div class="tile"><span>누적 학습 시간</span><b>${hms(d.time)}</b></div><div class="tile"><span>연습한 문장</span><b>${tried.length} / ${d.items.length}</b></div>`
+      + `<div class="tile"><span>평균 최고 점수</span><b>${avg == null ? '—' : avg + '점'}</b></div><div class="tile"><span>88점 이상 문장</span><b>${good}</b></div>`
+      + `<div class="tile"><span>채점 횟수</span><b>${attempts}</b></div><div class="tile"><span>아직 못 고친 단어</span><b>${open}</b></div></div>`;
+    h += `<div class="tblwrap"><table class="tbl"><thead><tr><th>#</th><th>문장</th><th class="num">시도</th><th class="num">최근</th><th class="num">최고</th><th style="white-space:nowrap">점수 추이 (점선 88점)</th></tr></thead><tbody>`
+      + d.items.map((it, i) => { const hs = d.hist[it.id] || [], last = hs.length ? hs[hs.length - 1][1] : null, b = d.best[it.id];
+          return `<tr class="go" data-i="${i}" title="눌러서 이 문장 연습"><td>${i + 1}</td><td>${S.showEn ? esc(it.en) : LOCK}</td><td class="num">${hs.length || '—'}</td>`
+            + `<td class="num">${last == null ? '—' : `<span class="pill ${cls(last)}">${last}</span>`}</td><td class="num">${b == null ? '—' : `<span class="pill ${cls(b)}">${b}</span>`}</td><td>${spark(hs)}</td></tr>`; }).join('')
+      + '</tbody></table></div>';
+  }
+  // 2) 오답 단어장
+  const rows = [];
+  for (const s of (dashOpt.scope === 'all' ? sets : sets.filter(x => x.key === S.key)))
+    for (const [w, e] of Object.entries(s.d.wrong || {})) if (dashOpt.fixed || !e.fixed) rows.push({ w, e, s });
+  rows.sort((a, b) => (a.e.fixed - b.e.fixed) || b.e.n - a.e.n);
+  h += `<div class="dsec"><b>오답 단어장</b><span class="heard">빨강·노랑으로 채점된 단어. 나중에 초록으로 맞히면 '고침'으로 바뀝니다.</span></div>`
+    + `<div class="row" style="margin:0 0 8px"><span class="seg" id="dScope"><button data-v="cur" class="${dashOpt.scope === 'cur' ? 'on' : ''}">이 영상</button><button data-v="all" class="${dashOpt.scope === 'all' ? 'on' : ''}">모든 영상</button></span>`
+    + `<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dFixed" ${dashOpt.fixed ? 'checked' : ''}> 고친 단어도 보기</label></div>`;
+  h += rows.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>단어</th><th class="num">틀린 횟수</th><th>마지막으로 인식된 말</th><th>나온 문장</th>${dashOpt.scope === 'all' ? '<th>영상</th>' : ''}</tr></thead><tbody>`
+    + rows.map(({ w, e, s }) => `<tr><td class="${e.fixed ? 'fixed' : ''}"><b>${esc(w)}</b>${e.fixed ? ' (고침)' : ''}</td><td class="num">${e.n}</td><td>${esc(e.heard || '—')}</td>`
+      + `<td>${e.ids.map(id => { const i = s.d.items.findIndex(x => x.id === id); return i < 0 ? '' : s.key === S.key ? `<button class="chip" data-i="${i}">${i + 1}번</button>` : `<span class="chip">${i + 1}번</span>`; }).join('')}</td>`
+      + (dashOpt.scope === 'all' ? `<td>${esc(setTitle(s.d))}</td>` : '') + '</tr>').join('') + '</tbody></table></div>'
+    : '<p class="note">아직 오답 단어가 없습니다.</p>';
+  // 3) 모든 영상
+  h += `<div class="dsec"><b>모든 영상</b><span class="heard">이 브라우저에 저장된 ${sets.length}개 · 합계 ${hms(totalTime)}</span></div>`;
+  h += sets.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>영상</th><th class="num">학습 시간</th><th class="num">연습 문장</th><th class="num">평균 최고</th><th class="num">못 고친 단어</th><th>마지막 학습</th><th></th></tr></thead><tbody>`
+    + sets.map(s => { const d = s.d, a = avgBest(d);
+        return `<tr><td>${esc(setTitle(d))}${s.key === S.key ? ' <span class="chip">지금</span>' : ''}</td><td class="num">${hms(d.time)}</td><td class="num">${d.items.filter(it => (d.hist || {})[it.id]).length} / ${d.items.length}</td>`
+          + `<td class="num">${a == null ? '—' : `<span class="pill ${cls(a)}">${a}</span>`}</td><td class="num">${Object.values(d.wrong || {}).filter(e => !e.fixed).length}</td><td>${d.updated ? when(d.updated) : '—'}</td>`
+          + `<td>${s.key !== S.key && d.src && d.src.type === 'yt' ? `<button class="chip" data-open="${esc(d.src.id)}">열기</button>` : ''}</td></tr>`; }).join('') + '</tbody></table></div>'
+    : '<p class="note">저장된 영상이 없습니다.</p>';
+  $('#dashBody').innerHTML = h;
+}
+function openDash() { save(); renderDash(); $('#dash').classList.add('open'); }
+function closeDash() { $('#dash').classList.remove('open'); }
+$('#dashBody').addEventListener('click', e => {
+  const t = e.target.closest('button,tr.go,#dFixed'); if (!t) return;
+  if (t.id === 'dReview') return startReview();
+  if (t.id === 'dFixed') { dashOpt.fixed = t.checked; return renderDash(); }
+  if (t.closest('#dScope') && t.dataset.v) { dashOpt.scope = t.dataset.v; return renderDash(); }
+  if (t.dataset.open) { const d = store.get('vss:yt:' + t.dataset.open); closeDash(); return useSource({ type: 'yt', id: t.dataset.open, title: d && d.src && d.src.title }); }
+  if (t.dataset.i != null) { closeDash(); startSentence(+t.dataset.i); }
+});
+
+/* ---------- 소스 전환 ---------- */
+function useSource(src, items, best, log) {
+  stopAll(); blobs.forEach(b => URL.revokeObjectURL(b.url)); blobs.clear(); results.clear();
+  S.src = src;
+  S.key = src.type === 'yt' ? 'yt:' + src.id : 'file:' + src.name + ':' + (src.size || 0);
+  const saved = store.get('vss:' + S.key);
+  if (items) { S.items = items; S.best = best || {}; }
+  else if (saved && Array.isArray(saved.items)) { S.items = saved.items.map(normItem); S.best = saved.best || {}; }
+  else { S.items = []; S.best = {}; }
+  S.time = (saved && saved.time) || 0; S.hist = (saved && saved.hist) || {}; S.wrong = (saved && saved.wrong) || {}; S.queue = null;
+  if (log) { S.time = log.time; S.hist = log.hist; S.wrong = log.wrong; }   // 내보낸 JSON의 학습 기록으로 되살린다(이 브라우저 기록을 대체)
+  if (src.type === 'yt' && !src.title && saved && saved.src && saved.src.title) src.title = saved.src.title;
+  sortItems(); S.cur = 0;
+  $('#srcName').textContent = src.type === 'yt' ? 'YouTube · ' + (src.title || src.id) : '로컬 파일 · ' + src.name;
+  if (src.type === 'yt') loadYT(src.id); else if (src.file) loadFile(src.file);
+  save(); renderAll();
+}
+
+/* ---------- 불러오기 모달 ---------- */
+function openModal() { $('#ldErr').textContent = ''; $('#modal').classList.add('open'); $('#ldUrl').focus(); }
+function closeModal() { $('#modal').classList.remove('open'); }
+async function applyLoader() {
+  const err = m => { $('#ldErr').textContent = m; };
+  const url = $('#ldUrl').value.trim(), vf = $('#ldVid').files[0], sf = $('#ldSub').files[0], txt = $('#ldTxt').value.trim();
+  if (url && vf) return err('YouTube 주소와 영상 파일 중 하나만 넣어 주세요.');
+  if (sf && txt) return err('자막 파일과 붙여넣기 중 하나만 넣어 주세요.');
+  let src = null, parsed = null;
+  if (url) { const id = parseYT(url); if (!id) return err('주소에서 11자리 영상 ID를 찾지 못했습니다.\n예: https://www.youtube.com/watch?v=GiHMz47vUqE 또는 https://youtu.be/GiHMz47vUqE'); src = { type: 'yt', id }; }
+  else if (vf) { if (!/^video\//.test(vf.type) && !/\.(mp4|webm|mov|m4v)$/i.test(vf.name)) return err('영상 파일(.mp4 .webm .mov)만 열 수 있습니다.'); src = { type: 'file', name: vf.name, size: vf.size, file: vf }; }
+  try {
+    if (sf) { if (!/\.(srt|vtt)$/i.test(sf.name)) return err('자막은 .srt 또는 .vtt 파일만 됩니다.'); parsed = { items: parseSubs(await sf.text(), $('#ldMerge').checked).map(normItem) }; if (!parsed.items.length) return err('자막 파일에서 시간 정보가 있는 문장을 찾지 못했습니다.'); }
+    else if (txt) parsed = parseAny(txt);
+  } catch (e) { return err(e.message); }
+  if (!src && !parsed) return err('YouTube 주소·영상 파일·자막 중 하나 이상을 넣어 주세요.');
+  if (!src && parsed && parsed.source) {   // 내보낸 JSON을 붙여 넣은 경우 원래 영상으로
+    const s = parsed.source; if (s.type === 'youtube' && s.videoId) src = { type: 'yt', id: s.videoId, title: s.title };
+  }
+  if (!src) { if (!S.src) return err('영상을 먼저 정해 주세요.'); src = S.src; }
+  if (src.type === 'file' && !parsed && pendingFileItems) parsed = pendingFileItems;
+  pendingFileItems = null;
+  useSource(src, parsed ? parsed.items : null, parsed ? parsed.best : null, parsed ? parsed.log : null);
+  closeModal();
+  ['#ldUrl', '#ldTxt'].forEach(s => $(s).value = ''); ['#ldVid', '#ldSub'].forEach(s => $(s).value = '');
+  toast(S.items.length ? S.items.length + '개 문장을 불러왔습니다.' : '영상을 불러왔습니다. 문장은 아래 [문장 편집 · 추가]에서 만들 수 있습니다.');
+  if (!S.items.length) $('#editBox').open = true;
+}
+
+/* ---------- 내보내기 ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportData(withLog) {   // withLog: 학습 기록(시간·점수 추이·오답 단어)까지 넣을지
+  const src = S.src ? (S.src.type === 'yt' ? { type: 'youtube', videoId: S.src.id, title: S.src.title } : { type: 'file', name: S.src.name, size: S.src.size }) : null;
+  const d = { app: 'universal-video-shadowing', source: src, sentences: S.items, best: S.best };
+  if (withLog) d.log = { time: Math.round(S.time), hist: S.hist, wrong: S.wrong, exported: new Date().toISOString() };
+  return d;
+}
+const baseName = () => (S.src ? (S.src.type === 'yt' ? S.src.id : S.src.name.replace(/\.[^.]+$/, '')) : 'shadowing').replace(/[\\/:*?"<>|]/g, '_');
+function exportJson() { if (!S.items.length) return toast('내보낼 문장이 없습니다.'); save(); download(baseName() + '_shadowing.json', JSON.stringify(exportData(true), null, 2), 'application/json'); }
+function exportHtml() {
+  if (!S.items.length) return toast('내보낼 문장이 없습니다.');
+  const json = JSON.stringify(exportData()).replace(/</g, '\\u003c');
+  const html = PRISTINE.replace(/(<script id="preset" type="application\/json">)[\s\S]*?(<\/script>)/, (m, a, b) => a + json + b);
+  download(baseName() + '_shadowing.html', html, 'text/html');
+  if (S.src && S.src.type === 'file') toast('로컬 영상은 HTML에 들어가지 않습니다. 받는 사람도 같은 영상 파일을 열어야 합니다.');
+}
+
+/* ---------- 이벤트 ---------- */
+$('#btnLoad').onclick = openModal;
+$('#ldCancel').onclick = closeModal;
+$('#ldOk').onclick = applyLoader;
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeDash(); } });
+$('#btnExpJson').onclick = exportJson;
+$('#btnExpHtml').onclick = exportHtml;
+$('#bPlay').onclick = togglePause;
+$('#bStop').onclick = stopAll;
+$('#bReplay').onclick = () => startSentence(S.cur);
+$('#bPrev').onclick = () => nav(-1);
+$('#bNext').onclick = () => nav(1);
+$('#btnDash').onclick = openDash;
+$('#dClose').onclick = closeDash;
+$('#dash').addEventListener('click', e => { if (e.target.id === 'dash') closeDash(); });
+$('#bReviewEnd').onclick = endReview;
+window.addEventListener('pagehide', save);
+$('#bMine').onclick = playMine;
+$('#bCompare').onclick = compare;
+$('#list').onclick = e => { const b = e.target.closest('.item'); if (b) startSentence(+b.dataset.i); };
+$('#segRep').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.reps = b.dataset.v === 'inf' ? Infinity : +b.dataset.v; renderToggles(); setState(S.state); };
+$('#segRate').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; P.rate(S.rate); renderToggles(); };
+$('#tShadow').onclick = () => { S.shadow = !S.shadow; renderToggles(); };
+$('#tRec').onclick = () => { S.rec = !S.rec; renderToggles(); };
+$('#tReview').onclick = () => { S.review = !S.review; renderToggles(); };
+$('#tEn').onclick = () => { S.showEn = !S.showEn; renderToggles(); renderStage(); renderList(); };
+$('#tKo').onclick = () => { S.showKo = !S.showKo; renderToggles(); renderStage(); renderList(); };
+$('#selWait').onchange = e => { S.wait = e.target.value; };
+$('#bMarkS').onclick = () => { if (!P.ready()) return toast('영상이 준비되지 않았습니다.'); $('#eStart').value = P.time().toFixed(2); };
+$('#bMarkE').onclick = () => { if (!P.ready()) return toast('영상이 준비되지 않았습니다.'); $('#eEnd').value = P.time().toFixed(2); };
+function readEditor() {
+  try { return normItem({ start: $('#eStart').value === '' ? NaN : +$('#eStart').value, end: $('#eEnd').value === '' ? NaN : +$('#eEnd').value, en: $('#eEn').value, ko: $('#eKo').value, vocab: $('#eVoc').value }, S.cur); }
+  catch (e) { $('#eErr').textContent = e.message.replace(/^\d+번째 문장: /, ''); return null; }
+}
+$('#bSave').onclick = () => {
+  if (!S.items[S.cur]) return $('#eErr').textContent = '저장할 문장이 없습니다. [새 문장으로 추가]를 누르세요.';
+  const n = readEditor(); if (!n) return;
+  const old = S.items[S.cur]; n.id = old.id; if (n.en !== old.en) results.delete(old.id);
+  S.items[S.cur] = n; sortItems(); S.cur = S.items.indexOf(n); save(); renderAll(); toast('저장했습니다.');
+};
+$('#bAdd').onclick = () => { const n = readEditor(); if (!n) return; S.items.push(n); sortItems(); S.cur = S.items.indexOf(n); save(); renderAll(); toast('새 문장을 추가했습니다.'); };
+$('#bDel').onclick = () => {
+  const it = S.items[S.cur]; if (!it) return;
+  if (!confirm((S.cur + 1) + '번 문장을 삭제할까요?\n“' + it.en.slice(0, 60) + '”')) return;
+  stopAll(); S.items.splice(S.cur, 1); delete S.best[it.id]; S.cur = Math.min(S.cur, Math.max(0, S.items.length - 1)); save(); renderAll();
+};
+
+/* ---------- 시작 ---------- */
+(function init() {
+  if (location.protocol === 'file:') banner('지금 파일을 직접 열었습니다(file://). 이 상태에선 유튜브가 재생을 막고(오류 153) 마이크도 안 될 수 있습니다. 같은 폴더의 “실행.bat”을 더블클릭해 http://localhost 로 여세요.', true);
+  if (!SR) banner('이 브라우저는 음성 인식(발음 채점)을 지원하지 않습니다. 녹음·비교 듣기는 되지만 채점은 Chrome 또는 Edge에서 됩니다.');
+  else if (!window.isSecureContext) banner('마이크와 음성 인식은 https 또는 localhost 주소에서만 동작합니다.');
+  let preset = null;
+  try { preset = JSON.parse($('#preset').textContent); } catch {}
+  const items = preset && Array.isArray(preset.sentences) ? (() => { try { return preset.sentences.map(normItem); } catch { return null; } })() : null;
+  const ps = preset && preset.source;
+  if (ps && ps.type === 'youtube' && ps.videoId) { useSource({ type: 'yt', id: ps.videoId, title: ps.title }, store.get('vss:yt:' + ps.videoId) ? null : items, preset.best); }
+  else if (ps && ps.type === 'file') {
+    S.items = items || []; S.best = preset.best || {}; S.src = null; $('#emptyPlayer').hidden = false; document.getElementById('ytHost').style.display = 'none';
+    $('#srcName').textContent = '영상 파일 필요 · ' + ps.name; renderAll();
+    banner('이 학습 세트는 로컬 영상 “' + ps.name + '”용입니다. [새 영상 불러오기]에서 그 파일을 열어 주세요. (문장은 자동으로 유지하려면 붙여넣기 칸을 비워 두세요)');
+    pendingFileItems = { items: S.items, best: S.best };
+  } else { $('#emptyPlayer').hidden = false; renderAll(); }
+  renderToggles();
+})();
+</script>
+</body>
+</html>
